@@ -50,7 +50,7 @@ const ONCOST_PRODUCTS = [
 ];
 
 const ONCOST_LEAD_EMAIL = "enterprisepragna@gmail.com";
-const ONCOST_PAYMENT_LINK = "https://oncost.shop/payment"; // Production payment gateway - configure with actual endpoint
+const ONCOST_PAYMENT_LINK = "";
 
 const storage = {
   getUser() {
@@ -143,14 +143,6 @@ function renderProducts() {
 
   const search = document.querySelector("[data-product-search]");
   const collection = document.querySelector("[data-product-filter]");
-  // respect ?collection=... query param when opening products page
-  try {
-    const params = new URLSearchParams(location.search);
-    const initialCollection = params.get("collection");
-    if (initialCollection && collection) collection.value = initialCollection;
-  } catch (e) {
-    // ignore
-  }
   const draw = () => {
     const query = (search?.value || "").toLowerCase();
     const selected = collection?.value || "all";
@@ -254,8 +246,8 @@ function renderAccount() {
   mount.innerHTML = `
     <div class="module-grid">
       <article class="card"><h3>Profile</h3><p>${user.name}</p><p>${user.email}</p></article>
-      <article class="card"><h3>Orders</h3><p>No placed orders yet. Cart and enquiries are saved locally for this demo.</p></article>
-      <article class="card"><h3>Leads Submitted</h3><p>${leads.length} enquiry lead${leads.length === 1 ? "" : "s"} saved in this browser.</p></article>
+      <article class="card"><h3>Orders</h3><p>No placed orders yet. Cart and enquiries are saved locally.</p></article>
+      <article class="card"><h3>Leads Submitted</h3><p>${leads.length} enquiry lead${leads.length === 1 ? "" : "s"} saved.</p></article>
       <article class="card"><h3>Support</h3><p>Use bulk enquiry for event quantities, packaging, and delivery discussion.</p></article>
     </div>
   `;
@@ -341,6 +333,7 @@ function bindAuthForms() {
       email: form.get("email"),
       phone: form.get("phone"),
     });
+    alert("Account created successfully!");
     location.href = "products.html";
   });
 
@@ -354,75 +347,10 @@ function bindAuthForms() {
       phone: "",
     });
     const redirect = new URLSearchParams(location.search).get("redirect") || "products.html";
+    alert("Login successful!");
     location.href = redirect;
   });
 
-  // --- Mobile OTP flows (demo) ---
-  function generateOtp() {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-  }
-  function sendOtp(phone) {
-    const code = generateOtp();
-    sessionStorage.setItem(`oncostOtp:${phone}`, JSON.stringify({ code, expires: Date.now() + 5 * 60 * 1000 }));
-    // for demo purposes show the OTP to the user (no SMS integration)
-    alert(`Demo OTP for ${phone}: ${code}`);
-    return code;
-  }
-  function verifyOtp(phone, otp) {
-    const raw = sessionStorage.getItem(`oncostOtp:${phone}`);
-    if (!raw) return false;
-    try {
-      const data = JSON.parse(raw);
-      return data.code === otp && data.expires > Date.now();
-    } catch (e) {
-      return false;
-    }
-  }
-
-  const loginOtp = document.querySelector("[data-login-otp]");
-  if (loginOtp) {
-    const phoneInput = loginOtp.querySelector("[name='phone']");
-    const otpInput = loginOtp.querySelector("[name='otp']");
-    const requestBtn = loginOtp.querySelector("[data-request-otp]");
-    requestBtn?.addEventListener("click", (e) => {
-      e.preventDefault();
-      const phone = (phoneInput.value || "").trim();
-      if (!phone) return alert("Enter mobile number to receive OTP (demo)");
-      sendOtp(phone);
-      otpInput?.focus();
-    });
-    loginOtp.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const phone = (phoneInput.value || "").trim();
-      const code = (otpInput.value || "").trim();
-      if (!verifyOtp(phone, code)) return alert("Invalid or expired OTP");
-      storage.setUser({ name: `user_${phone.slice(-4)}`, email: `phone+${phone}@oncost.local`, phone });
-      const redirect = new URLSearchParams(location.search).get("redirect") || "products.html";
-      location.href = redirect;
-    });
-  }
-
-  const signupOtp = document.querySelector("[data-signup-otp]");
-  if (signupOtp) {
-    const phoneInput = signupOtp.querySelector("[name='phone']");
-    const otpInput = signupOtp.querySelector("[name='otp']");
-    const requestBtn = signupOtp.querySelector("[data-request-otp]");
-    requestBtn?.addEventListener("click", (e) => {
-      e.preventDefault();
-      const phone = (phoneInput.value || "").trim();
-      if (!phone) return alert("Enter mobile number to receive OTP (demo)");
-      sendOtp(phone);
-      otpInput?.focus();
-    });
-    signupOtp.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const phone = (phoneInput.value || "").trim();
-      const code = (otpInput.value || "").trim();
-      if (!verifyOtp(phone, code)) return alert("Invalid or expired OTP");
-      storage.setUser({ name: `user_${phone.slice(-4)}`, email: `phone+${phone}@oncost.local`, phone });
-      location.href = "products.html";
-    });
-  }
   document.querySelector("[data-logout]")?.addEventListener("click", () => {
     localStorage.removeItem("oncostUser");
     location.href = "index.html";
